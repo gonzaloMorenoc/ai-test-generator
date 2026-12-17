@@ -19,6 +19,8 @@ An intelligent test automation tool that generates Gherkin scenarios for your Ji
 - **Comprehensive Logging**: Detailed logging with configurable levels and file output
 - **Highly Configurable**: Extensive configuration options via environment variables
 
+**Try it offline** · Follow the [development setup](#development-setup) to test scenario generation without connecting to external services.
+
 ## Quick Start
 
 ### Prerequisites
@@ -38,7 +40,7 @@ An intelligent test automation tool that generates Gherkin scenarios for your Ji
 
 2. **Install dependencies**
    ```bash
-   pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    ```
 
 3. **Set up Ollama model**
@@ -57,8 +59,10 @@ An intelligent test automation tool that generates Gherkin scenarios for your Ji
    ```
 
 5. **Run the generator**
+
+   This creates and links Xray tests. Check the target project and JQL first.
    ```bash
-   python -m src.ai_test_generator.main
+   python -c "from src.ai_test_generator import main; main()"
    ```
 
 ## Configuration
@@ -69,20 +73,20 @@ Create a `.env` file with your configuration:
 
 ```bash
 # Jira Configuration
-JIRA_BASE_URL=https://your-domain.atlassian.net
+JIRA_URL=https://your-domain.atlassian.net
 JIRA_EMAIL=your-email@company.com
 JIRA_API_TOKEN=your-jira-api-token
 JIRA_PROJECT_KEY=DEMO
 
 # Xray Configuration  
-XRAY_CLIENT_ID=your-xray-client-id
-XRAY_CLIENT_SECRET=your-xray-client-secret
+XRAY_JIRA_CLIENT_ID=your-xray-client-id
+XRAY_JIRA_CLIENT_SECRET=your-xray-client-secret
 
 # AI Model Configuration
 AI_MODEL=deepseek-r1:14b
 
 # JQL Query for task selection
-JQL_QUERY=project = "{project_key}" AND Sprint in openSprints() AND labels = "automation-ready"
+JQL_QUERY=project = "DEMO" AND Sprint in openSprints() AND labels = "automation-ready"
 ```
 
 ### Getting API Credentials
@@ -102,7 +106,7 @@ JQL_QUERY=project = "{project_key}" AND Sprint in openSprints() AND labels = "au
 ### Basic Usage
 
 ```python
-from ai_test_generator import AITestGenerator
+from src.ai_test_generator import AITestGenerator
 
 # Initialize and run
 generator = AITestGenerator()
@@ -120,8 +124,8 @@ generator.run(jql_query=custom_query)
 ### Programmatic Usage
 
 ```python
-from ai_test_generator.generators import ScenarioGenerator
-from ai_test_generator.managers import ResourceManager
+from src.ai_test_generator.generators import ScenarioGenerator
+from src.ai_test_generator.managers import ResourceManager
 
 # Generate a single scenario
 resource_manager = ResourceManager()
@@ -145,11 +149,10 @@ ai-test-generator/
 │   ├── utils/                       # Utilities (logging, cache)
 │   └── main.py                      # Entry point
 ├── resources/                       # Example files and templates
-│   ├── examples/                    # Gherkin examples and API schemas
-│   └── templates/                   # Template files
-├── tests/                           # Unit and integration tests
+│   └── examples/                    # Gherkin examples and API schemas
+├── tests/                           # Offline unit tests
 ├── docs/                            # Documentation
-└── scripts/                         # Setup and demo scripts
+└── install.sh                       # Setup script
 ```
 
 ## AI Models
@@ -211,22 +214,20 @@ component_keywords = {
 ### Cache Management
 
 ```python
-from ai_test_generator.utils import CacheManager
-
-cache = CacheManager()
+from src.ai_test_generator.utils.helpers import clear_cache, get_cache_stats
 
 # Get cache statistics
-stats = cache.get_cache_stats()
+stats = get_cache_stats()
 print(f"Cache files: {stats['file_count']}")
 
 # Clear old cache files
-deleted = cache.cleanup_old_files(max_age_hours=24)
+deleted = clear_cache(max_age_hours=24)
 print(f"Deleted {deleted} old files")
 ```
 
 ## Testing
 
-Run the test suite:
+Run from the repository root after installing the dependencies. The unit tests use a simulated Ollama response and need no Jira or Xray credentials.
 
 ```bash
 # Run all tests
@@ -264,10 +265,9 @@ The tool provides comprehensive logging:
 # Clone and install in development mode
 git clone https://github.com/gonzaloMorenoc/ai-test-generator.git
 cd ai-test-generator
-pip install -e .
-
-# Install development dependencies
-pip install -r requirements-dev.txt
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 
 # Run tests
 pytest
@@ -278,10 +278,10 @@ black src/ tests/
 
 ## Documentation
 
-- [Installation Guide](docs/installation.md)
-- [Configuration Reference](docs/configuration.md)
-- [Usage Examples](docs/usage.md)
-- [API Reference](docs/api_reference.md)
+- [Installation Guide](#installation)
+- [Configuration Reference](#configuration)
+- [Usage Examples](#usage)
+- [Generator source](src/ai_test_generator/main.py)
 
 ## Troubleshooting
 
@@ -308,4 +308,4 @@ ollama serve
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License.
